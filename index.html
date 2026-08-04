@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IT Engineer Command Center</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#11161d; --panel2:#161d26; --border:#232b36;
+    --text:#e6edf3; --muted:#8b96a5; --accent:#3fb6ff; --accent2:#7c5cff;
+    --green:#3ecf8e; --amber:#e8b339; --red:#ff6b6b;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  [data-theme="light"]{
+    --bg:#f5f7fa; --panel:#ffffff; --panel2:#eef1f5; --border:#dde3ea;
+    --text:#1b232c; --muted:#5b6776; --accent:#0a6dc2; --accent2:#5b3df0;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  a{color:var(--accent);}
+  .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+  .sidebar{background:var(--panel);border-right:1px solid var(--border);padding:20px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));}
+  .brand h1{font-size:14px;letter-spacing:.04em;margin:0;color:var(--text);font-weight:700;text-transform:uppercase;}
+  .brand span{display:block;font-size:11px;color:var(--muted);}
+  .navgroup{margin-bottom:18px;}
+  .navgroup h3{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px 6px;}
+  .navitem{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text);margin-bottom:2px;}
+  .navitem:hover{background:var(--panel2);}
+  .navitem.active{background:var(--panel2);color:var(--accent);font-weight:600;}
+  .navitem .count{font-size:11px;color:var(--muted);background:var(--bg);padding:1px 7px;border-radius:10px;}
+  .main{padding:22px 28px 60px;}
+  .topbar{display:flex;gap:14px;align-items:center;margin-bottom:18px;flex-wrap:wrap;}
+  .search{flex:1;min-width:260px;position:relative;}
+  .search input{width:100%;padding:12px 14px 12px 40px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:14px;outline:none;}
+  .search input:focus{border-color:var(--accent);}
+  .search .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;}
+  .toggle-theme{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;font-size:13px;}
+  .stats{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 18px;min-width:130px;}
+  .stat .n{font-size:22px;font-weight:700;}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+  .filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .chip{padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:var(--panel);font-size:12px;cursor:pointer;color:var(--muted);}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:.15s;}
+  .card:hover{border-color:var(--accent);transform:translateY(-1px);}
+  .card .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .card h3{font-size:14.5px;margin:0 0 4px;font-family:var(--mono);}
+  .card .cat{font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;}
+  .card p{font-size:12.5px;color:var(--muted);margin:8px 0 10px;line-height:1.5;}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;}
+  .badge{font-size:10px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);color:var(--muted);}
+  .badge.risk-safe{color:var(--green);border-color:var(--green);}
+  .badge.risk-caution{color:var(--amber);border-color:var(--amber);}
+  .badge.risk-high{color:var(--red);border-color:var(--red);}
+  .badge.admin{color:var(--accent2);border-color:var(--accent2);}
+  .empty{color:var(--muted);text-align:center;padding:60px 0;font-size:14px;}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .overlay.show{display:flex;}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:14px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto;padding:24px;}
+  .modal h2{font-family:var(--mono);margin:0 0 4px;font-size:19px;}
+  .modal .mcat{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;}
+  .modal .row{margin-bottom:14px;}
+  .modal .row label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:5px;}
+  .codebox{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .copybtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 9px;font-size:11px;cursor:pointer;flex-shrink:0;}
+  .copybtn:hover{border-color:var(--accent);}
+  .closebtn{float:right;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;}
+  .modal p.desc{font-size:13.5px;line-height:1.6;color:var(--text);}
+  @media(max-width:760px){.app{grid-template-columns:1fr;}.sidebar{position:relative;height:auto;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="brand"><div class="dot"></div><div><h1>IT Command<br>Center</h1><span>v1.0 · Core Reference</span></div></div>
+    <div class="navgroup">
+      <h3>Categories</h3>
+      <div id="catNav"></div>
+    </div>
+    <div class="navgroup">
+      <h3>About this build</h3>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.6;padding:0 6px;">
+        Verified core reference covering CMD, PowerShell, networking diagnostics and Sysinternals. Built to expand category-by-category — ask for the next set (Active Directory, Microsoft 365, Linux, Azure CLI, etc).
+      </div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div class="search"><span class="ic">🔍</span><input id="searchBox" placeholder="Search commands, syntax, descriptions, event IDs..."></div>
+      <button class="toggle-theme" id="themeBtn">☾ Dark</button>
+    </div>
+    <div class="stats" id="statsBar"></div>
+    <div class="filters" id="riskFilters"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modalBody"></div>
+</div>
+
+<script>
+const DATA = [
+/* ===== CMD CORE ===== */
+{name:"ipconfig /all",category:"CMD",desc:"Displays full TCP/IP configuration for all adapters including DNS, DHCP lease, MAC address.",syntax:"ipconfig /all",example:"ipconfig /all | more",os:"Windows",admin:false,risk:"safe",related:"ipconfig /release, ipconfig /renew"},
+{name:"ipconfig /release & /renew",category:"CMD",desc:"Releases and renews the DHCP-assigned IP address for an adapter.",syntax:"ipconfig /release\nipconfig /renew",example:"ipconfig /release && ipconfig /renew",os:"Windows",admin:true,risk:"caution",related:"ipconfig /all"},
+{name:"ipconfig /flushdns",category:"CMD",desc:"Clears the local DNS resolver cache. Use after DNS record changes or to resolve stale-record browsing issues.",syntax:"ipconfig /flushdns",example:"ipconfig /flushdns",os:"Windows",admin:true,risk:"safe",related:"ipconfig /displaydns, nslookup"},
+{name:"ping",category:"CMD",desc:"Tests reachability of a host using ICMP echo requests; first step in connectivity troubleshooting.",syntax:"ping [-t] [-n count] target",example:"ping -t 8.8.8.8",os:"Windows/Linux",admin:false,risk:"safe",related:"tracert, pathping"},
+{name:"tracert",category:"CMD",desc:"Traces the route packets take to a destination, showing each hop's latency — useful for isolating where a network path is failing.",syntax:"tracert target",example:"tracert google.com",os:"Windows",admin:false,risk:"safe",related:"pathping, ping"},
+{name:"pathping",category:"CMD",desc:"Combines ping and tracert, providing packet loss statistics per hop over a sustained period.",syntax:"pathping target",example:"pathping 10.0.0.1",os:"Windows",admin:false,risk:"safe",related:"tracert, ping"},
+{name:"netstat",category:"CMD",desc:"Displays active TCP/UDP connections and listening ports; key tool for spotting unexpected outbound connections.",syntax:"netstat -ano",example:"netstat -ano | findstr :443",os:"Windows/Linux",admin:false,risk:"safe",related:"Get-NetTCPConnection, tasklist"},
+{name:"nslookup",category:"CMD",desc:"Queries DNS servers to resolve hostnames/IPs and inspect specific record types (MX, TXT, etc).",syntax:"nslookup [-type=MX] target [server]",example:"nslookup -type=MX gmail.com",os:"Windows/Linux",admin:false,risk:"safe",related:"Resolve-DnsName, dig"},
+{name:"arp -a",category:"CMD",desc:"Displays the ARP cache mapping local IPs to MAC addresses; useful for detecting IP conflicts or spoofing on the LAN.",syntax:"arp -a",example:"arp -a | findstr 192.168.1",os:"Windows",admin:false,risk:"safe",related:"arp -d"},
+{name:"route print",category:"CMD",desc:"Displays the local IP routing table.",syntax:"route print",example:"route print -4",os:"Windows",admin:false,risk:"safe",related:"route add, route delete"},
+{name:"netsh winsock reset",category:"CMD",desc:"Resets the Winsock catalog to default — common fix for total loss of network connectivity caused by corrupted network stack.",syntax:"netsh winsock reset",example:"netsh winsock reset && shutdown /r /t 0",os:"Windows",admin:true,risk:"caution",related:"netsh int ip reset"},
+{name:"netsh int ip reset",category:"CMD",desc:"Resets the TCP/IP stack to its installation default state.",syntax:"netsh int ip reset",example:"netsh int ip reset resetlog.txt",os:"Windows",admin:true,risk:"caution",related:"netsh winsock reset"},
+{name:"netsh wlan show profiles",category:"CMD",desc:"Lists saved Wi-Fi profiles on the machine; combine with key=clear to reveal stored passwords for support purposes.",syntax:"netsh wlan show profile name=\"SSID\" key=clear",example:"netsh wlan show profile name=\"OfficeWiFi\" key=clear",os:"Windows",admin:true,risk:"caution",related:"netsh wlan delete profile"},
+{name:"sfc /scannow",category:"CMD",desc:"Scans and repairs corrupted Windows system files using the component store. First-line fix for many random OS instability issues.",syntax:"sfc /scannow",example:"sfc /scannow",os:"Windows",admin:true,risk:"safe",related:"DISM /RestoreHealth, chkdsk"},
+{name:"DISM /RestoreHealth",category:"CMD",desc:"Repairs the Windows component store itself, which sfc relies on; run before sfc if sfc reports unfixable errors.",syntax:"DISM /Online /Cleanup-Image /RestoreHealth",example:"DISM /Online /Cleanup-Image /RestoreHealth",os:"Windows",admin:true,risk:"caution",related:"sfc /scannow"},
+{name:"chkdsk",category:"CMD",desc:"Scans the file system and disk surface for errors, optionally repairing them and recovering bad sectors.",syntax:"chkdsk C: /f /r",example:"chkdsk C: /f /r /x",os:"Windows",admin:true,risk:"high",related:"DISM, sfc"},
+{name:"bcdedit",category:"CMD",desc:"Manages Boot Configuration Data — used to repair boot entries or change boot order. Incorrect edits can prevent the system from booting.",syntax:"bcdedit /enum",example:"bcdedit /set {default} bootmenupolicy legacy",os:"Windows",admin:true,risk:"high",related:"bootrec"},
+{name:"robocopy",category:"CMD",desc:"Robust file copy utility with retry logic, mirroring, multithreading, and logging — preferred over xcopy for production data moves.",syntax:"robocopy source dest /MIR /Z /MT:8 /LOG:log.txt",example:"robocopy D:\\Data \\\\server\\share\\Data /MIR /Z /MT:16",os:"Windows",admin:false,risk:"caution",related:"xcopy"},
+{name:"xcopy",category:"CMD",desc:"Legacy file/directory copy tool, still used in simple batch scripts.",syntax:"xcopy source dest /E /I /H /Y",example:"xcopy C:\\Reports D:\\Backup\\Reports /E /I /H /Y",os:"Windows",admin:false,risk:"safe",related:"robocopy"},
+{name:"shutdown",category:"CMD",desc:"Initiates local or remote shutdown, restart, or logoff, with optional delay and comment for scheduled maintenance.",syntax:"shutdown /r /t 60 /c \"Maintenance reboot\"",example:"shutdown /r /m \\\\PC01 /t 0",os:"Windows",admin:true,risk:"high",related:"logoff"},
+{name:"gpupdate /force",category:"CMD",desc:"Immediately reapplies Group Policy settings from the domain rather than waiting for the normal refresh interval.",syntax:"gpupdate /force",example:"gpupdate /force /boot",os:"Windows (Domain)",admin:false,risk:"safe",related:"gpresult"},
+{name:"gpresult /r",category:"CMD",desc:"Displays Resultant Set of Policy (RSoP) summary for the current user/computer — essential for diagnosing GPO conflicts.",syntax:"gpresult /r",example:"gpresult /h report.html",os:"Windows (Domain)",admin:false,risk:"safe",related:"gpupdate"},
+{name:"tasklist",category:"CMD",desc:"Lists running processes with PID, memory usage, and session — local or remote.",syntax:"tasklist /v",example:"tasklist /fi \"imagename eq chrome.exe\"",os:"Windows",admin:false,risk:"safe",related:"taskkill, Get-Process"},
+{name:"taskkill",category:"CMD",desc:"Terminates a process by PID or image name; /F forces termination of unresponsive processes.",syntax:"taskkill /PID 1234 /F",example:"taskkill /IM outlook.exe /F",os:"Windows",admin:false,risk:"caution",related:"tasklist"},
+{name:"sc query",category:"CMD",desc:"Queries Windows service status via the Service Control Manager.",syntax:"sc query servicename",example:"sc query spooler",os:"Windows",admin:false,risk:"safe",related:"net start, Get-Service"},
+{name:"net start / net stop",category:"CMD",desc:"Starts or stops a Windows service by name.",syntax:"net stop spooler && net start spooler",example:"net stop spooler && net start spooler",os:"Windows",admin:true,risk:"caution",related:"sc query, Restart-Service"},
+{name:"net use",category:"CMD",desc:"Maps or disconnects network drives and connects to shared resources.",syntax:"net use Z: \\\\server\\share /persistent:yes",example:"net use Z: \\\\fileserver\\dept /user:domain\\jdoe",os:"Windows",admin:false,risk:"safe",related:"New-PSDrive"},
+{name:"net user",category:"CMD",desc:"Manages local user accounts — add, remove, change passwords, view account info.",syntax:"net user username password /add",example:"net user jdoe /active:yes",os:"Windows",admin:true,risk:"high",related:"net localgroup"},
+{name:"net localgroup",category:"CMD",desc:"Manages local security groups, e.g. adding a user to local Administrators.",syntax:"net localgroup Administrators username /add",example:"net localgroup Administrators jdoe /add",os:"Windows",admin:true,risk:"high",related:"net user"},
+{name:"whoami /all",category:"CMD",desc:"Displays current user, SID, group memberships, and privileges — useful when diagnosing permission issues.",syntax:"whoami /all",example:"whoami /groups",os:"Windows",admin:false,risk:"safe",related:"net user"},
+{name:"systeminfo",category:"CMD",desc:"Displays detailed OS, hardware, hotfix, and domain info for the local machine.",syntax:"systeminfo",example:"systeminfo | findstr /B /C:\"OS Name\" /C:\"OS Version\"",os:"Windows",admin:false,risk:"safe",related:"msinfo32"},
+{name:"driverquery",category:"CMD",desc:"Lists installed device drivers with version and date — helpful for spotting outdated or conflicting drivers.",syntax:"driverquery /v",example:"driverquery /fo csv > drivers.csv",os:"Windows",admin:false,risk:"safe",related:"pnputil"},
+{name:"reg query / reg add",category:"CMD",desc:"Reads or writes Windows Registry values from the command line — used heavily in deployment scripts.",syntax:"reg query \"HKLM\\Software\\Path\"\nreg add \"HKLM\\Software\\Path\" /v Name /t REG_SZ /d Value /f",example:"reg query HKLM\\SYSTEM\\CurrentControlSet\\Control\\ComputerName\\ComputerName",os:"Windows",admin:true,risk:"high",related:"regedit"},
+{name:"wmic (legacy)",category:"CMD",desc:"Windows Management Instrumentation command-line — deprecated by Microsoft in favor of PowerShell but still common in legacy scripts.",syntax:"wmic process list brief",example:"wmic logicaldisk get caption,freespace,size",os:"Windows (legacy, Win11 22H2+ removed by default)",admin:false,risk:"safe",related:"Get-CimInstance"},
+{name:"certutil",category:"CMD",desc:"Manages certificates and CA configuration; also commonly used to hash files (-hashfile) for integrity verification.",syntax:"certutil -hashfile path SHA256",example:"certutil -hashfile installer.exe SHA256",os:"Windows",admin:false,risk:"safe",related:"Get-FileHash"},
+{name:"bitsadmin (legacy)",category:"CMD",desc:"Manages Background Intelligent Transfer Service jobs for resumable file downloads — deprecated, use BitsTransfer PowerShell module.",syntax:"bitsadmin /transfer jobname url localpath",example:"bitsadmin /transfer myjob https://example.com/file.zip C:\\file.zip",os:"Windows (deprecated)",admin:false,risk:"safe",related:"Start-BitsTransfer"},
+{name:"format",category:"CMD",desc:"Formats a disk volume — destructive operation that erases all data on the target drive.",syntax:"format D: /FS:NTFS /Q",example:"format D: /FS:NTFS /Q",os:"Windows",admin:true,risk:"high",related:"diskpart"},
+{name:"diskpart",category:"CMD",desc:"Interactive disk partitioning utility for creating, deleting, and resizing partitions and volumes.",syntax:"diskpart",example:"diskpart\\nlist disk\\nselect disk 1\\nclean",os:"Windows",admin:true,risk:"high",related:"format, Get-Disk"},
+{name:"schtasks",category:"CMD",desc:"Creates, queries, and deletes scheduled tasks from the command line.",syntax:"schtasks /create /tn \"Name\" /tr \"cmd\" /sc daily /st 09:00",example:"schtasks /query /fo list /v",os:"Windows",admin:false,risk:"caution",related:"Task Scheduler GUI"},
+{name:"powercfg",category:"CMD",desc:"Manages power plans; powercfg /batteryreport generates a detailed battery health report on laptops.",syntax:"powercfg /batteryreport",example:"powercfg /batteryreport /output C:\\battery.html",os:"Windows",admin:false,risk:"safe",related:"powercfg /energy"},
+{name:"dxdiag",category:"CMD",desc:"Launches DirectX Diagnostic Tool, useful for diagnosing display/audio driver and hardware issues.",syntax:"dxdiag",example:"dxdiag /t report.txt",os:"Windows",admin:false,risk:"safe",related:"msinfo32"},
+
+/* ===== POWERSHELL CORE ===== */
+{name:"Get-Process",category:"PowerShell",desc:"Returns information about running processes; can filter and pipe into Stop-Process for cleanup scripts.",syntax:"Get-Process [-Name pattern]",example:"Get-Process | Sort CPU -Descending | Select -First 10",os:"Windows/Cross-platform (pwsh)",admin:false,risk:"safe",related:"Stop-Process, tasklist"},
+{name:"Stop-Process",category:"PowerShell",desc:"Terminates one or more running processes by name or ID.",syntax:"Stop-Process -Name notepad -Force",example:"Get-Process chrome | Stop-Process -Force",os:"Windows/Cross-platform",admin:false,risk:"caution",related:"Get-Process, taskkill"},
+{name:"Get-Service / Restart-Service",category:"PowerShell",desc:"Queries and controls Windows services with full object output, more scriptable than sc.exe.",syntax:"Get-Service spooler | Restart-Service -Force",example:"Get-Service | Where Status -eq 'Stopped'",os:"Windows",admin:true,risk:"caution",related:"sc query"},
+{name:"Get-EventLog / Get-WinEvent",category:"PowerShell",desc:"Queries Windows Event Logs; Get-WinEvent is the modern replacement supporting structured XML filtering and the newer log formats.",syntax:"Get-WinEvent -LogName System -MaxEvents 50",example:"Get-WinEvent -FilterHashtable @{LogName='Security';ID=4625} -MaxEvents 20",os:"Windows",admin:false,risk:"safe",related:"eventvwr"},
+{name:"Get-NetTCPConnection",category:"PowerShell",desc:"Lists active TCP connections as structured objects — modern equivalent of netstat with filtering support.",syntax:"Get-NetTCPConnection -State Established",example:"Get-NetTCPConnection | Where LocalPort -eq 443",os:"Windows",admin:false,risk:"safe",related:"netstat"},
+{name:"Test-NetConnection",category:"PowerShell",desc:"Combines ping, port test, and route trace in one structured cmdlet — invaluable for verifying a specific port/service is reachable.",syntax:"Test-NetConnection -ComputerName host -Port 443",example:"Test-NetConnection smtp.office365.com -Port 587",os:"Windows",admin:false,risk:"safe",related:"ping, tracert"},
+{name:"Resolve-DnsName",category:"PowerShell",desc:"Performs DNS lookups returning structured record objects, modern replacement for nslookup.",syntax:"Resolve-DnsName name -Type MX",example:"Resolve-DnsName gmail.com -Type MX",os:"Windows",admin:false,risk:"safe",related:"nslookup"},
+{name:"Get-NetIPConfiguration",category:"PowerShell",desc:"Displays IP configuration for network adapters in structured object form.",syntax:"Get-NetIPConfiguration",example:"Get-NetIPConfiguration -InterfaceAlias 'Ethernet'",os:"Windows",admin:false,risk:"safe",related:"ipconfig"},
+{name:"Set-DnsClientServerAddress",category:"PowerShell",desc:"Sets DNS server addresses for a network adapter — used in scripted machine deployment.",syntax:"Set-DnsClientServerAddress -InterfaceAlias 'Ethernet' -ServerAddresses 1.1.1.1,1.0.0.1",example:"Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 8.8.8.8",os:"Windows",admin:true,risk:"caution",related:"ipconfig /all"},
+{name:"Get-LocalUser / New-LocalUser",category:"PowerShell",desc:"Manages local user accounts with structured objects; replaces net user for scripting.",syntax:"New-LocalUser -Name jdoe -Password (Read-Host -AsSecureString)",example:"Get-LocalUser | Where Enabled -eq $true",os:"Windows",admin:true,risk:"high",related:"net user"},
+{name:"Get-ADUser (RSAT)",category:"PowerShell",desc:"Queries Active Directory user objects and attributes; requires the ActiveDirectory module (RSAT).",syntax:"Get-ADUser -Identity jdoe -Properties *",example:"Get-ADUser -Filter {Enabled -eq $false} -Properties LastLogonDate",os:"Windows (AD)",admin:false,risk:"safe",related:"Set-ADUser, dsquery"},
+{name:"Unlock-ADAccount",category:"PowerShell",desc:"Unlocks a locked-out Active Directory user account — one of the most common helpdesk tasks.",syntax:"Unlock-ADAccount -Identity jdoe",example:"Unlock-ADAccount -Identity jdoe",os:"Windows (AD)",admin:true,risk:"caution",related:"Get-ADUser"},
+{name:"Reset-ADAccountPassword (Set-ADAccountPassword)",category:"PowerShell",desc:"Resets a domain user's password from PowerShell.",syntax:"Set-ADAccountPassword -Identity jdoe -Reset -NewPassword (ConvertTo-SecureString 'P@ss' -AsPlainText -Force)",example:"Set-ADAccountPassword -Identity jdoe -Reset",os:"Windows (AD)",admin:true,risk:"high",related:"Unlock-ADAccount"},
+{name:"Get-MsolUser / Get-MgUser (M365)",category:"PowerShell",desc:"Queries Microsoft 365 / Entra ID user accounts via Microsoft Graph PowerShell (MSOnline module is deprecated, use Microsoft.Graph).",syntax:"Get-MgUser -UserId user@domain.com",example:"Get-MgUser -Filter \"accountEnabled eq false\"",os:"Cross-platform (M365)",admin:false,risk:"safe",related:"Connect-MgGraph"},
+{name:"Get-Mailbox / Set-Mailbox (Exchange Online)",category:"PowerShell",desc:"Views or configures Exchange Online mailbox settings, e.g. forwarding rules, quotas, litigation hold.",syntax:"Get-Mailbox user@domain.com | Select *Forward*",example:"Set-Mailbox user@domain.com -ForwardingSmtpAddress $null",os:"Cross-platform (Exchange Online)",admin:true,risk:"caution",related:"Connect-ExchangeOnline"},
+{name:"Get-FileHash",category:"PowerShell",desc:"Computes a cryptographic hash (SHA256 by default) of a file — used to verify download integrity or compare to known malware hashes.",syntax:"Get-FileHash path -Algorithm SHA256",example:"Get-FileHash .\\installer.exe -Algorithm SHA256",os:"Cross-platform",admin:false,risk:"safe",related:"certutil -hashfile"},
+{name:"Get-ExecutionPolicy / Set-ExecutionPolicy",category:"PowerShell",desc:"Controls whether PowerShell scripts are allowed to run on the machine — a key security control against malicious script execution.",syntax:"Set-ExecutionPolicy RemoteSigned -Scope CurrentUser",example:"Get-ExecutionPolicy -List",os:"Windows",admin:true,risk:"caution",related:"Unblock-File"},
+{name:"Get-WmiObject / Get-CimInstance",category:"PowerShell",desc:"Queries WMI/CIM classes for hardware and OS info; Get-CimInstance is the modern, faster replacement for Get-WmiObject.",syntax:"Get-CimInstance Win32_OperatingSystem",example:"Get-CimInstance Win32_LogicalDisk | Select DeviceID,@{n='FreeGB';e={[math]::Round($_.FreeSpace/1GB,1)}}",os:"Windows",admin:false,risk:"safe",related:"wmic"},
+{name:"Get-Disk / Get-Volume",category:"PowerShell",desc:"Returns structured disk and volume information including health status and free space.",syntax:"Get-Volume",example:"Get-Disk | Where OperationalStatus -ne 'Online'",os:"Windows",admin:false,risk:"safe",related:"diskpart"},
+{name:"Get-PhysicalDisk -Physical (SMART)",category:"PowerShell",desc:"Reports physical disk health status, useful for catching failing drives before total failure.",syntax:"Get-PhysicalDisk | Select FriendlyName,HealthStatus,MediaType",example:"Get-PhysicalDisk | Where HealthStatus -ne 'Healthy'",os:"Windows",admin:false,risk:"safe",related:"chkdsk"},
+{name:"Get-HotFix",category:"PowerShell",desc:"Lists installed Windows updates/hotfixes — useful for confirming a specific KB is applied after patching.",syntax:"Get-HotFix",example:"Get-HotFix | Where HotFixID -eq 'KB5034441'",os:"Windows",admin:false,risk:"safe",related:"wusa"},
+{name:"Get-AppxPackage",category:"PowerShell",desc:"Lists installed Universal Windows Platform (UWP) apps; combined with Remove-AppxPackage to debloat Windows images.",syntax:"Get-AppxPackage -AllUsers | Select Name,PackageFullName",example:"Get-AppxPackage *xbox* | Remove-AppxPackage",os:"Windows",admin:true,risk:"caution",related:"Remove-AppxPackage"},
+{name:"Test-Path",category:"PowerShell",desc:"Checks whether a file, folder, or registry path exists — a fundamental building block in support/deployment scripts.",syntax:"Test-Path path",example:"if (Test-Path C:\\Temp\\flag.txt) { 'done' }",os:"Cross-platform",admin:false,risk:"safe",related:"Get-ChildItem"},
+{name:"Get-ChildItem (Recurse)",category:"PowerShell",desc:"Lists files/folders, optionally recursively, with filtering — used heavily for cleanup and audit scripts.",syntax:"Get-ChildItem path -Recurse -Filter *.log",example:"Get-ChildItem C:\\Logs -Recurse | Where LastWriteTime -lt (Get-Date).AddDays(-30)",os:"Cross-platform",admin:false,risk:"safe",related:"dir"},
+{name:"Compress-Archive / Expand-Archive",category:"PowerShell",desc:"Native zip/unzip cmdlets, no third-party tool needed for basic archiving in scripts.",syntax:"Compress-Archive -Path folder -DestinationPath out.zip",example:"Compress-Archive -Path C:\\Logs\\* -DestinationPath C:\\Backup\\logs.zip",os:"Cross-platform",admin:false,risk:"safe",related:"7zip CLI"},
+{name:"Invoke-WebRequest / Invoke-RestMethod",category:"PowerShell",desc:"Performs HTTP requests; Invoke-RestMethod auto-parses JSON, widely used for calling REST APIs (e.g., Graph, ticketing systems).",syntax:"Invoke-RestMethod -Uri url -Headers @{Authorization='Bearer token'}",example:"Invoke-RestMethod -Uri 'https://api.example.com/status' -Method GET",os:"Cross-platform",admin:false,risk:"safe",related:"curl"},
+{name:"Send-MailMessage (legacy)",category:"PowerShell",desc:"Sends email via SMTP from a script — marked deprecated by Microsoft; recommended replacement is Microsoft Graph Mail API or a dedicated module.",syntax:"Send-MailMessage -To a@b.com -From c@d.com -Subject 'x' -SmtpServer host",example:"Send-MailMessage -To it@svmoregroup.com -Subject 'Backup Failed' -Body 'See log' -SmtpServer smtp.office365.com",os:"Windows (deprecated)",admin:false,risk:"safe",related:"Microsoft Graph SDK"},
+{name:"New-PSDrive",category:"PowerShell",desc:"Maps a network drive within a PowerShell session or persistently for the user profile.",syntax:"New-PSDrive -Name Z -PSProvider FileSystem -Root \\\\server\\share -Persist",example:"New-PSDrive -Name Z -PSProvider FileSystem -Root \\\\fs01\\dept -Persist",os:"Windows",admin:false,risk:"safe",related:"net use"},
+{name:"Get-DfsrBacklog (DFS Replication)",category:"PowerShell",desc:"Reports the replication backlog count between DFS Replication members — used to confirm a file replicated to all branches.",syntax:"Get-DfsrBacklog -SourceComputerName SRV1 -DestinationComputerName SRV2 -GroupName Group -FolderName Folder",example:"Get-DfsrBacklog -GroupName Public -FolderName Docs -SourceComputerName SVR-A -DestinationComputerName SVR-B",os:"Windows Server",admin:false,risk:"safe",related:"dfsrdiag"},
+{name:"Backup-GPO / Restore-GPO",category:"PowerShell",desc:"Backs up or restores Group Policy Objects, essential before making risky GPO changes.",syntax:"Backup-GPO -Name 'Policy' -Path C:\\GPOBackup",example:"Backup-GPO -All -Path C:\\GPOBackup",os:"Windows Server (AD)",admin:true,risk:"safe",related:"gpresult"},
+{name:"Enable-PSRemoting",category:"PowerShell",desc:"Enables WinRM and configures the machine to accept PowerShell remote sessions — required for Enter-PSSession/Invoke-Command.",syntax:"Enable-PSRemoting -Force",example:"Enable-PSRemoting -Force",os:"Windows",admin:true,risk:"caution",related:"Enter-PSSession"},
+{name:"Enter-PSSession / Invoke-Command",category:"PowerShell",desc:"Opens an interactive or one-shot remote PowerShell session against another machine for remote administration.",syntax:"Enter-PSSession -ComputerName host\nInvoke-Command -ComputerName host -ScriptBlock { Get-Service }",example:"Invoke-Command -ComputerName PC01,PC02 -ScriptBlock { Restart-Service spooler }",os:"Windows",admin:true,risk:"caution",related:"Enable-PSRemoting"},
+{name:"Get-ScheduledTask",category:"PowerShell",desc:"Lists scheduled tasks with structured trigger/action info, replacing schtasks /query for scripting.",syntax:"Get-ScheduledTask | Where State -eq 'Ready'",example:"Get-ScheduledTask -TaskName 'Backup*'",os:"Windows",admin:false,risk:"safe",related:"schtasks"},
+{name:"Get-BitLockerVolume",category:"PowerShell",desc:"Reports BitLocker encryption status per volume — used to confirm endpoint encryption compliance.",syntax:"Get-BitLockerVolume",example:"Get-BitLockerVolume | Select MountPoint,VolumeStatus,EncryptionPercentage",os:"Windows",admin:true,risk:"safe",related:"manage-bde"},
+{name:"Get-MpComputerStatus (Defender)",category:"PowerShell",desc:"Reports Windows Defender real-time protection status and signature age.",syntax:"Get-MpComputerStatus",example:"Get-MpComputerStatus | Select AntivirusSignatureLastUpdated,RealTimeProtectionEnabled",os:"Windows",admin:false,risk:"safe",related:"Start-MpScan"},
+{name:"Start-MpScan (Defender)",category:"PowerShell",desc:"Triggers a Windows Defender quick or full scan from the command line.",syntax:"Start-MpScan -ScanType FullScan",example:"Start-MpScan -ScanType QuickScan",os:"Windows",admin:true,risk:"safe",related:"Get-MpThreatDetection"},
+{name:"Get-MpThreatDetection",category:"PowerShell",desc:"Lists threats Windows Defender has detected, with detection time and resolution status.",syntax:"Get-MpThreatDetection",example:"Get-MpThreatDetection | Sort InitialDetectionTime -Descending",os:"Windows",admin:false,risk:"safe",related:"Get-MpComputerStatus"},
+
+/* ===== NETWORKING / SECURITY DIAGNOSTICS ===== */
+{name:"Get-NetAdapter",category:"Networking",desc:"Lists physical and virtual network adapters with link speed and status.",syntax:"Get-NetAdapter",example:"Get-NetAdapter | Where Status -ne 'Up'",os:"Windows",admin:false,risk:"safe",related:"ipconfig"},
+{name:"Get-NetFirewallRule",category:"Networking",desc:"Lists Windows Defender Firewall rules; combine with New-NetFirewallRule to open/close ports via script.",syntax:"Get-NetFirewallRule -DisplayName '*RDP*'",example:"Get-NetFirewallRule | Where Enabled -eq $true -and Direction -eq 'Inbound'",os:"Windows",admin:false,risk:"safe",related:"New-NetFirewallRule, netsh advfirewall"},
+{name:"New-NetFirewallRule",category:"Networking",desc:"Creates a Windows Firewall rule — common in onboarding scripts to permit a required application/port.",syntax:"New-NetFirewallRule -DisplayName Name -Direction Inbound -LocalPort 443 -Protocol TCP -Action Allow",example:"New-NetFirewallRule -DisplayName 'Allow RDP' -Direction Inbound -LocalPort 3389 -Protocol TCP -Action Allow",os:"Windows",admin:true,risk:"high",related:"Get-NetFirewallRule"},
+{name:"netsh advfirewall show allprofiles",category:"Networking",desc:"Shows current state (on/off) and default action of the Domain/Private/Public firewall profiles.",syntax:"netsh advfirewall show allprofiles",example:"netsh advfirewall show allprofiles state",os:"Windows",admin:false,risk:"safe",related:"Get-NetFirewallProfile"},
+{name:"Test-Connection",category:"PowerShell",desc:"PowerShell's structured-object equivalent of ping, returning latency, TTL, and status for scripting/logging.",syntax:"Test-Connection -ComputerName host -Count 4",example:"Test-Connection 8.8.8.8 -Count 2 -Quiet",os:"Windows/Cross-platform",admin:false,risk:"safe",related:"ping"},
+{name:"dig (Linux/macOS)",category:"Networking",desc:"DNS lookup utility on Linux/macOS, more detailed output than nslookup; standard for diagnosing DNS propagation and record issues.",syntax:"dig domain [TYPE]",example:"dig MX gmail.com +short",os:"Linux/macOS",admin:false,risk:"safe",related:"nslookup"},
+{name:"traceroute (Linux/macOS)",category:"Networking",desc:"Linux/macOS equivalent of tracert, shows the path packets take to a destination.",syntax:"traceroute host",example:"traceroute -I 8.8.8.8",os:"Linux/macOS",admin:false,risk:"safe",related:"tracert"},
+{name:"curl",category:"Networking",desc:"Command-line tool for transferring data with URLs; used for API testing, downloading files, and checking HTTP response codes/headers.",syntax:"curl -I url",example:"curl -I https://outlook.office365.com",os:"Windows/Linux/macOS",admin:false,risk:"safe",related:"Invoke-WebRequest"},
+{name:"nmap (basic scan)",category:"Networking",desc:"Network discovery and port scanning tool — must only be run against networks you own or are explicitly authorized to test (your existing GoPhish/security awareness work already covers this authorization model).",syntax:"nmap -sV target",example:"nmap -sV -p 1-1000 10.0.0.0/24",os:"Linux/Windows/macOS",admin:true,risk:"high",related:"Test-NetConnection"},
+{name:"openssl s_client (TLS test)",category:"Networking",desc:"Tests a TLS/SSL handshake against a host:port and shows the certificate chain — useful for diagnosing cert expiry or mismatch issues.",syntax:"openssl s_client -connect host:443",example:"openssl s_client -connect mail.svmoregroup.com:443 -servername mail.svmoregroup.com",os:"Linux/macOS/Windows(via Git Bash)",admin:false,risk:"safe",related:"certutil"},
+{name:"Get-DnsClientCache",category:"PowerShell",desc:"Displays the local DNS resolver cache as structured objects, equivalent to ipconfig /displaydns.",syntax:"Get-DnsClientCache",example:"Get-DnsClientCache | Where Entry -like '*office365*'",os:"Windows",admin:false,risk:"safe",related:"ipconfig /flushdns"},
+{name:"Test-ComputerSecureChannel",category:"PowerShell",desc:"Tests (and can repair with -Repair) the trust relationship between a domain-joined machine and the domain — fixes the classic 'trust relationship failed' login error.",syntax:"Test-ComputerSecureChannel -Repair",example:"Test-ComputerSecureChannel -Repair -Credential (Get-Credential)",os:"Windows (Domain)",admin:true,risk:"caution",related:"Reset-ComputerMachinePassword"},
+
+/* ===== SYSINTERNALS / DIAGNOSTIC TOOLS ===== */
+{name:"Process Explorer",category:"Sysinternals",desc:"Advanced task manager replacement showing process trees, DLLs, handles, and digital signature verification — key tool for identifying malware masquerading as legitimate processes.",syntax:"procexp.exe",example:"procexp64.exe /t",os:"Windows",admin:true,risk:"safe",related:"Process Monitor"},
+{name:"Process Monitor (ProcMon)",category:"Sysinternals",desc:"Real-time file system, registry, and process/thread activity monitor — the deepest tool available for diagnosing 'why is this app failing' issues.",syntax:"procmon.exe",example:"procmon.exe /Quiet /Minimized /BackingFile log.pml",os:"Windows",admin:true,risk:"safe",related:"Process Explorer"},
+{name:"Autoruns",category:"Sysinternals",desc:"Shows every autostart location on the system (startup folder, registry run keys, services, scheduled tasks, etc) — essential for malware persistence removal.",syntax:"autoruns.exe",example:"autorunsc.exe -a * -c > startup_report.csv",os:"Windows",admin:true,risk:"caution",related:"msconfig"},
+{name:"TCPView",category:"Sysinternals",desc:"GUI view of all TCP/UDP endpoints with owning process — a more visual netstat for spotting suspicious connections live.",syntax:"tcpview.exe",example:"tcpvcon.exe -a",os:"Windows",admin:true,risk:"safe",related:"netstat"},
+{name:"PsExec",category:"Sysinternals",desc:"Executes processes on remote systems without manually installing client software — widely used for remote admin but also a common attacker/lateral-movement tool, so use and monitor carefully.",syntax:"psexec \\\\computer -u user -p pass cmd",example:"psexec \\\\PC01 ipconfig /all",os:"Windows",admin:true,risk:"high",related:"Invoke-Command"},
+{name:"Handle",category:"Sysinternals",desc:"Shows which process holds an open handle to a file — solves the classic 'file in use, can't delete' problem.",syntax:"handle.exe filename",example:"handle64.exe report.xlsx",os:"Windows",admin:true,risk:"safe",related:"Process Explorer"},
+{name:"RAMMap",category:"Sysinternals",desc:"Detailed breakdown of physical memory usage by category (process, cache, driver locked, etc) for deep memory troubleshooting.",syntax:"rammap.exe",example:"rammap.exe -e empty_workingsets",os:"Windows",admin:true,risk:"safe",related:"Resource Monitor"},
+{name:"Sigcheck",category:"Sysinternals",desc:"Verifies digital signatures of files and can check hashes against VirusTotal — useful for confirming an executable is legitimate before allowing it.",syntax:"sigcheck.exe -i file",example:"sigcheck64.exe -vt -nobanner suspicious.exe",os:"Windows",admin:false,risk:"safe",related:"Get-FileHash"},
+{name:"PsLoggedOn",category:"Sysinternals",desc:"Shows which users are logged on to a local or remote computer, including via resource shares.",syntax:"psloggedon.exe \\\\computer",example:"psloggedon \\\\FS01",os:"Windows",admin:true,risk:"safe",related:"query user"},
+{name:"AccessChk",category:"Sysinternals",desc:"Reports effective permissions a user/group has on a file, registry key, or service — key for auditing least-privilege.",syntax:"accesschk.exe -u user path",example:"accesschk64.exe -uwqv \"NT AUTHORITY\\Authenticated Users\" c:\\sensitive",os:"Windows",admin:true,risk:"safe",related:"icacls"},
+
+/* ===== WINDOWS GUI / MMC TOOLS ===== */
+{name:"Event Viewer (eventvwr.msc)",category:"Windows Tools",desc:"GUI for browsing Application, System, and Security event logs — first place to check for error codes and Event IDs after an incident.",syntax:"eventvwr.msc",example:"eventvwr.msc /c:Security",os:"Windows",admin:false,risk:"safe",related:"Get-WinEvent"},
+{name:"Task Scheduler (taskschd.msc)",category:"Windows Tools",desc:"GUI for creating and managing scheduled tasks and triggers.",syntax:"taskschd.msc",example:"taskschd.msc /s",os:"Windows",admin:false,risk:"safe",related:"schtasks"},
+{name:"Computer Management (compmgmt.msc)",category:"Windows Tools",desc:"Consolidated MMC console for Disk Management, Local Users/Groups, Services, Device Manager, and Event Viewer.",syntax:"compmgmt.msc",example:"compmgmt.msc /computer=PC01",os:"Windows",admin:true,risk:"safe",related:"diskmgmt.msc"},
+{name:"Group Policy Editor (gpedit.msc)",category:"Windows Tools",desc:"Edits local Group Policy on a standalone (non-domain) machine — not available on Home editions.",syntax:"gpedit.msc",example:"gpedit.msc",os:"Windows Pro/Enterprise",admin:true,risk:"caution",related:"gpupdate"},
+{name:"Local Security Policy (secpol.msc)",category:"Windows Tools",desc:"Configures local password policy, audit policy, and user rights assignment.",syntax:"secpol.msc",example:"secpol.msc",os:"Windows Pro/Enterprise",admin:true,risk:"caution",related:"gpedit.msc"},
+{name:"Registry Editor (regedit)",category:"Windows Tools",desc:"GUI editor for the Windows Registry — back up the relevant key/hive before editing, as incorrect changes can break the OS.",syntax:"regedit",example:"regedit /e backup.reg HKLM\\Software\\Path",os:"Windows",admin:true,risk:"high",related:"reg query"},
+{name:"Services console (services.msc)",category:"Windows Tools",desc:"GUI for viewing and managing Windows services, startup type, and recovery actions.",syntax:"services.msc",example:"services.msc",os:"Windows",admin:true,risk:"safe",related:"Get-Service"},
+{name:"Device Manager (devmgmt.msc)",category:"Windows Tools",desc:"Manages installed hardware devices and drivers, including disabling/updating/rolling back drivers.",syntax:"devmgmt.msc",example:"devmgmt.msc",os:"Windows",admin:true,risk:"caution",related:"driverquery"},
+{name:"Resource Monitor (resmon)",category:"Windows Tools",desc:"Real-time CPU, memory, disk, and network usage broken down per-process — deeper than Task Manager for pinpointing resource hogs.",syntax:"resmon",example:"resmon",os:"Windows",admin:false,risk:"safe",related:"Performance Monitor"},
+{name:"Performance Monitor (perfmon)",category:"Windows Tools",desc:"Tracks detailed performance counters over time and can generate Data Collector Sets for long-term server health baselines.",syntax:"perfmon",example:"perfmon /res",os:"Windows",admin:false,risk:"safe",related:"Resource Monitor"},
+{name:"System Configuration (msconfig)",category:"Windows Tools",desc:"Manages startup items, boot options (e.g. Safe Mode), and services for troubleshooting boot issues.",syntax:"msconfig",example:"msconfig",os:"Windows",admin:true,risk:"caution",related:"Autoruns"},
+{name:"Disk Management (diskmgmt.msc)",category:"Windows Tools",desc:"GUI for partitioning, formatting, resizing, and assigning drive letters to disks.",syntax:"diskmgmt.msc",example:"diskmgmt.msc",os:"Windows",admin:true,risk:"high",related:"diskpart"},
+{name:"Windows Memory Diagnostic (mdsched)",category:"Windows Tools",desc:"Runs a reboot-time RAM test to detect faulty memory modules causing crashes/BSODs.",syntax:"mdsched.exe",example:"mdsched.exe",os:"Windows",admin:true,risk:"safe",related:"Reliability Monitor"},
+{name:"Reliability Monitor (perfmon /rel)",category:"Windows Tools",desc:"Timeline view correlating crashes, hangs, and installs — fast way to spot what changed right before a problem started.",syntax:"perfmon /rel",example:"perfmon /rel",os:"Windows",admin:false,risk:"safe",related:"Event Viewer"},
+];
+
+/* ---------- Risk filter state ---------- */
+let activeRisk = "all";
+let activeCat = "all";
+
+function categories(){
+  const m = {};
+  DATA.forEach(d=> m[d.category]=(m[d.category]||0)+1);
+  return m;
+}
+
+function renderNav(){
+  const cats = categories();
+  let html = `<div class="navitem ${activeCat==='all'?'active':''}" data-cat="all">All Tools <span class="count">${DATA.length}</span></div>`;
+  Object.keys(cats).sort().forEach(c=>{
+    html += `<div class="navitem ${activeCat===c?'active':''}" data-cat="${c}">${c} <span class="count">${cats[c]}</span></div>`;
+  });
+  document.getElementById('catNav').innerHTML = html;
+  document.querySelectorAll('.navitem').forEach(el=>{
+    el.onclick = ()=>{ activeCat = el.dataset.cat; renderNav(); renderGrid(); };
+  });
+}
+
+function renderStats(){
+  const cats = categories();
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat"><div class="n">${DATA.length}</div><div class="l">Total entries</div></div>
+    <div class="stat"><div class="n">${Object.keys(cats).length}</div><div class="l">Categories</div></div>
+    <div class="stat"><div class="n">${DATA.filter(d=>d.risk==='high').length}</div><div class="l">High-risk ops</div></div>
+    <div class="stat"><div class="n">${DATA.filter(d=>d.admin).length}</div><div class="l">Require admin</div></div>
+  `;
+}
+
+function renderRiskFilters(){
+  const risks = [["all","All risk levels"],["safe","Safe"],["caution","Caution"],["high","High Risk"]];
+  document.getElementById('riskFilters').innerHTML = risks.map(([k,l])=>
+    `<div class="chip ${activeRisk===k?'on':''}" data-risk="${k}">${l}</div>`).join('');
+  document.querySelectorAll('.chip').forEach(el=>{
+    el.onclick = ()=>{ activeRisk = el.dataset.risk; renderRiskFilters(); renderGrid(); };
+  });
+}
+
+function renderGrid(){
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  const items = DATA.filter(d=>{
+    if(activeCat!=='all' && d.category!==activeCat) return false;
+    if(activeRisk!=='all' && d.risk!==activeRisk) return false;
+    if(q){
+      const hay = (d.name+' '+d.desc+' '+d.syntax+' '+d.category+' '+(d.related||'')).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const grid = document.getElementById('grid');
+  if(items.length===0){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">No matching entries. Try a different search term or filter.</div>`;
+    return;
+  }
+  grid.innerHTML = items.map((d,i)=>`
+    <div class="card" data-idx="${DATA.indexOf(d)}">
+      <div class="head">
+        <div><div class="cat">${d.category}</div><h3>${d.name}</h3></div>
+      </div>
+      <p>${d.desc}</p>
+      <div class="badges">
+        <span class="badge risk-${d.risk}">${d.risk}</span>
+        ${d.admin?'<span class="badge admin">Admin required</span>':''}
+        <span class="badge">${d.os}</span>
+      </div>
+    </div>
+  `).join('');
+  document.querySelectorAll('.card').forEach(el=>{
+    el.onclick = ()=> openModal(DATA[el.dataset.idx]);
+  });
+}
+
+function openModal(d){
+  document.getElementById('modalBody').innerHTML = `
+    <button class="closebtn" id="closeBtn">✕</button>
+    <div class="mcat">${d.category}</div>
+    <h2>${d.name}</h2>
+    <div class="row"><p class="desc">${d.desc}</p></div>
+    <div class="row"><label>Syntax</label>
+      <div class="codebox"><pre style="margin:0;white-space:pre-wrap;">${d.syntax}</pre><button class="copybtn" data-copy="${encodeURIComponent(d.syntax)}">Copy</button></div>
+    </div>
+    <div class="row"><label>Example</label>
+      <div class="codebox"><pre style="margin:0;white-space:pre-wrap;">${d.example}</pre><button class="copybtn" data-copy="${encodeURIComponent(d.example)}">Copy</button></div>
+    </div>
+    <div class="row" style="display:flex;gap:24px;">
+      <div><label>Platform</label>${d.os}</div>
+      <div><label>Admin Required</label>${d.admin?'Yes':'No'}</div>
+      <div><label>Risk Level</label><span class="badge risk-${d.risk}">${d.risk}</span></div>
+    </div>
+    ${d.related?`<div class="row"><label>Related</label>${d.related}</div>`:''}
+  `;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('closeBtn').onclick = closeModal;
+  document.querySelectorAll('.copybtn').forEach(b=>{
+    b.onclick = (e)=>{
+      e.stopPropagation();
+      navigator.clipboard.writeText(decodeURIComponent(b.dataset.copy));
+      b.textContent = 'Copied!';
+      setTimeout(()=>b.textContent='Copy',1200);
+    };
+  });
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('show'); }
+document.getElementById('overlay').onclick = (e)=>{ if(e.target.id==='overlay') closeModal(); };
+
+document.getElementById('searchBox').addEventListener('input', renderGrid);
+document.getElementById('themeBtn').onclick = ()=>{
+  const html = document.documentElement;
+  const isLight = html.getAttribute('data-theme')==='light';
+  html.setAttribute('data-theme', isLight?'dark':'light');
+  document.getElementById('themeBtn').textContent = isLight? '☾ Dark':'☀ Light';
+};
+
+renderNav();
+renderStats();
+renderRiskFilters();
+renderGrid();
+</script>
+</body>
+</html>
